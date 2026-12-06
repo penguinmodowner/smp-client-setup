@@ -3,7 +3,9 @@ param(
     [string]$Profile,
     [switch]$Check,
     [string]$OfficialZip,
-    [string]$InstancesRoot
+    [string]$InstancesRoot,
+    [switch]$MakeImport,
+    [string]$ImportDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,16 +72,131 @@ function Find-Profile([switch]$NewInstall) {
     }
     return ($matchesFound | Sort-Object @{Expression='Rank';Descending=$true}, Path | Select-Object -First 1)
 }
+function Get-OfficialFile([string]$Url, [string]$Destination) {
+    $uri = [uri]$Url
+    if ($uri.Scheme -ne 'https' -or $uri.Host -notin 'edge.forgecdn.net','mediafilez.forgecdn.net') {
+        throw "Unexpected download address: $Url"
+    }
+    $client = New-Object System.Net.WebClient
+    try {
+        $client.Headers['User-Agent'] = 'SMP-Client-Setup/1.0'
+        $client.DownloadFile($uri, $Destination)
+    } finally { $client.Dispose() }
+}
+function Assert-OfficialZip([string]$Path) {
+    if ((Get-Item -LiteralPath $Path).Length -ne $lock.archiveBytes -or
+        (Get-FileHash -LiteralPath $Path -Algorithm SHA1).Hash -ne $lock.archiveSha1) {
+        throw "The archive does not match the official 1.8.1 [CF] release. Download it from $($lock.officialPage)"
+    }
+}
+function Read-ZipText($Zip, [string]$Name) {
+    $entry = $Zip.GetEntry($Name)
+    if ($null -eq $entry) { throw "Missing entry in official ZIP: $Name" }
+    $reader = [IO.StreamReader]::new($entry.Open())
+    try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
+}
+function Write-ZipText($Zip, [string]$Name, [string]$Value) {
+    $old = $Zip.GetEntry($Name)
+    if ($old) { $old.Delete() }
+    $writer = [IO.StreamWriter]::new($Zip.CreateEntry($Name).Open(), [Text.UTF8Encoding]::new($false))
+    try { $writer.Write($Value) } finally { $writer.Dispose() }
+}
+function New-ImportZip {
+    if ($ImportDirectory) { $dir = [IO.Path]::GetFullPath($ImportDirectory) }
+    else {
+        # Downloads can be redirected to another drive.
+        $folders = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue
+        $dir = $folders.'{374DE290-123F-4565-9164-39C4925E467B}'
+        if ($dir) { $dir = [Environment]::ExpandEnvironmentVariables($dir) }
+        else { $dir = Join-Path $env:USERPROFILE 'Downloads' }
+    }
+    [void][IO.Directory]::CreateDirectory($dir)
+    $workZip = Join-Path $dir ([guid]::NewGuid().ToString('N') + '.tmp')
+    $disabledFile = $workZip + '.jar'
+    try {
+        if ($OfficialZip) { [IO.File]::Copy((Get-Item -LiteralPath $OfficialZip).FullName,$workZip) }
+        else {
+            Write-Host 'Downloading the official Cobbleverse pack to build your import (about 236 MB)...'
+            Get-OfficialFile $lock.archiveUrl $workZip
+        }
+        Assert-OfficialZip $workZip
+        Add-Type -AssemblyName System.IO.Compression
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $zip = [IO.Compression.ZipFile]::Open($workZip,[IO.Compression.ZipArchiveMode]::Update)
+        try {
+            $manifest = (Read-ZipText $zip 'manifest.json') | ConvertFrom-Json
+            $manifest.name = 'Cobbleverse SMP'
+            $addons = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'import-addons.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+            # Store disabled Terralith under its exact inactive filename, regardless
+            # of how the app handles an optional manifest project during import.
+            $disabled = @($lock.files | Where-Object { $_.path -like 'mods/*.jar.disabled' })
+            if ($disabled.Count -ne 1 -or $disabled[0].path -cne 'mods/Terralith_1.21.x_v2.5.8.jar.disabled') { throw 'Unexpected disabled mod inventory.' }
+            $disabled = $disabled[0]
+            $manifest.files = @($manifest.files | Where-Object { $_.projectID -ne 513688 -and $_.projectID -notin $addons.projectID }) + @($addons)
+            Write-ZipText $zip 'manifest.json' (ConvertTo-Json $manifest -Depth 15)
+            $prefix = $manifest.overrides + '/'
+            $disabledPath = $prefix + $disabled.path
+            foreach ($path in @($disabledPath, ($disabledPath -replace '\.disabled$',''))) {
+                $old = $zip.GetEntry($path)
+                if ($old) { $old.Delete() }
+            }
+            Get-OfficialFile $disabled.source $disabledFile
+            if (-not (Test-ArchiveFile $disabledFile $disabled)) { throw 'The disabled Terralith download failed verification.' }
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$disabledFile,$disabledPath)
+            $defaults = $prefix + 'config/defaultoptions/options.txt'
+            $options = $prefix + 'options.txt'
+            $template = Read-ZipText $zip $defaults
+            foreach ($path in @($options,$defaults)) {
+                $contents = $template
+                if ($zip.GetEntry($path)) { $contents = Read-ZipText $zip $path }
+                $lines = @($contents -split '\r?\n' | Where-Object { $_ -ne '' -and $_ -cnotmatch '^(resourcePacks|incompatibleResourcePacks):' }) + $packOptions
+                Write-ZipText $zip $path (($lines -join [Environment]::NewLine) + [Environment]::NewLine)
+            }
+        } finally { $zip.Dispose() }
+        $target = Join-Path $dir 'Cobbleverse-SMP-1.8.1.zip'
+        while ($true) {
+            try { [IO.File]::Move($workZip,$target); break }
+            catch [IO.IOException] {
+                if (-not [IO.File]::Exists($target)) { throw }
+                $target = Join-Path $dir ('Cobbleverse-SMP-1.8.1-' + [guid]::NewGuid().ToString('N').Substring(0,8) + '.zip')
+            }
+        }
+        Write-Host "Import ZIP ready: $target"
+        Write-Host 'Open the CurseForge app, choose Minecraft > My Modpacks > Import > Choose .zip file, and select that ZIP.'
+        Write-Host 'When CurseForge finishes installing Cobbleverse SMP, click Play.'
+    } finally {
+        [IO.File]::Delete($disabledFile)
+        [IO.File]::Delete($workZip)
+    }
+}
+function Test-ArchiveFile([string]$Path, $Entry) {
+    if (-not [IO.File]::Exists($Path)) { return $false }
+    if ((Get-Item -LiteralPath $Path).Length -ne $Entry.bytes) { return $false }
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Entry.sha256
+}
+$packOptions = @(
+    'resourcePacks:' + (ConvertTo-Json -InputObject @($lock.resourcePacks) -Compress)
+    'incompatibleResourcePacks:' + (ConvertTo-Json -InputObject @($lock.incompatibleResourcePacks) -Compress)
+)
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+if ($MakeImport) { New-ImportZip; return }
 if (-not $Profile) {
     $found = Find-Profile
     if (-not $found) {
         if ($Check) { throw "No matching Cobbleverse profile in $(Get-InstancesRoot). Run setup to install it." }
         if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\curseforge\shell\open\command')) {
-            throw 'Install the CurseForge Windows app, enable Minecraft, and run setup again: https://www.curseforge.com/download/app'
+            Write-Host 'Windows could not open CurseForge through its install shortcut. Preparing an import ZIP instead.'
+            New-ImportZip
+            return
         }
         Write-Host 'Opening CurseForge to install Cobbleverse 1.8.1 [CF]. Leave this window open.'
         Write-Host 'If CurseForge shows its first-run or install prompt, complete it. Keep Minecraft closed until setup finishes.'
-        Start-Process -FilePath 'curseforge://install?addonId=1210677&fileId=9916857&gameId=432'
+        try { Start-Process -FilePath 'curseforge://install?addonId=1210677&fileId=9916857&gameId=432' -ErrorAction Stop }
+        catch {
+            Write-Host 'The CurseForge install shortcut failed to open. Preparing an import ZIP instead.'
+            New-ImportZip
+            return
+        }
         $deadline = [DateTime]::UtcNow.AddMinutes(45)
         $nextNotice = [DateTime]::UtcNow.AddMinutes(1)
         do {
@@ -113,22 +230,6 @@ function Get-TargetPath([string]$Relative) {
         $Relative -match '(^|/)\.{1,2}(/|$)|[\\:*?"<>|]') { throw "Invalid pack path: $Relative" }
     return [IO.Path]::Combine($Profile, $Relative.Replace('/', [IO.Path]::DirectorySeparatorChar))
 }
-function Test-ArchiveFile([string]$Path, $Entry) {
-    if (-not [IO.File]::Exists($Path)) { return $false }
-    if ((Get-Item -LiteralPath $Path).Length -ne $Entry.bytes) { return $false }
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Entry.sha256
-}
-function Get-OfficialFile([string]$Url, [string]$Destination) {
-    $uri = [uri]$Url
-    if ($uri.Scheme -ne 'https' -or $uri.Host -notin 'edge.forgecdn.net','mediafilez.forgecdn.net') {
-        throw "Unexpected download address: $Url"
-    }
-    $client = New-Object System.Net.WebClient
-    try {
-        $client.Headers['User-Agent'] = 'SMP-Client-Setup/1.0'
-        $client.DownloadFile($uri, $Destination)
-    } finally { $client.Dispose() }
-}
 
 $needed = [Collections.Generic.List[object]]::new()
 $expectedMods = @{}
@@ -145,10 +246,6 @@ foreach ($path in $lock.packPaths) {
 $extraMods = @(Get-ChildItem -LiteralPath (Join-Path $Profile 'mods') -File -Filter '*.jar' |
     Where-Object { -not $expectedMods.ContainsKey($_.Name) })
 $optionsFile = Join-Path $Profile 'options.txt'
-$packOptions = @(
-    'resourcePacks:' + (ConvertTo-Json -InputObject @($lock.resourcePacks) -Compress)
-    'incompatibleResourcePacks:' + (ConvertTo-Json -InputObject @($lock.incompatibleResourcePacks) -Compress)
-)
 $existingOptions = @()
 if ([IO.File]::Exists($optionsFile)) { $existingOptions = [IO.File]::ReadAllLines($optionsFile) }
 $changeOptions = @($packOptions | Where-Object { $existingOptions -cnotcontains $_ }).Count -gt 0
@@ -172,17 +269,13 @@ $stage = Join-Path $Profile ('.smp-setup-' + [guid]::NewGuid().ToString('N'))
 $zip = $null
 $backupDir = Join-Path $Profile ('smp-setup-backups/' + [guid]::NewGuid().ToString('N'))
 try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     if (@($needed | Where-Object source -eq 'pack').Count) {
         if (-not $OfficialZip) {
             $OfficialZip = Join-Path $stage 'official.zip'
             Write-Host 'Downloading the official Cobbleverse archive from CurseForge to restore bundled files...'
             Get-OfficialFile $lock.archiveUrl $OfficialZip
         }
-        if ((Get-Item -LiteralPath $OfficialZip).Length -ne $lock.archiveBytes -or
-            (Get-FileHash -LiteralPath $OfficialZip -Algorithm SHA1).Hash -ne $lock.archiveSha1) {
-            throw "The archive does not match the official 1.8.1 [CF] release. Download it from $($lock.officialPage)"
-        }
+        Assert-OfficialZip $OfficialZip
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $OfficialZip).FullName)
     }
