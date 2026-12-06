@@ -1,32 +1,31 @@
-# SMP client setup for Windows
+# SMP client installer for Windows
 
-This tool prepares a CurseForge client to join our Minecraft Java 1.21.1 SMP. It uses Fabric 0.19.5 and the official Cobbleverse **1.8.1 [CF]** release.
+**[Download Setup-Windows.cmd](https://github.com/penguinmodowner/smp-client-setup/raw/refs/heads/main/Setup-Windows.cmd)** and double-click it. You can save this single file anywhere. Close Minecraft first.
 
-## Install
+The installer finds the Minecraft location configured in CurseForge. If your PC already has a matching profile, it updates that profile. On a fresh setup it asks the CurseForge app to install **Cobbleverse 1.8.1 [CF]**, waits for the app to register it, and finishes installing the SMP additions. Leave the command window open. If CurseForge displays a first-run or install prompt, complete it in the app.
 
-1. In CurseForge, install **Cobbleverse 1.8.1 [CF]** into its own profile. A friend who already imported our 1.8.1 profile can repair that copy. [Official pack and exact release](https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon/files/9916857)
-2. On this GitHub page choose **Code → Download ZIP**. Extract the ZIP into its own folder, outside the Minecraft profile. Close Minecraft.
-3. Double-click **Setup-Windows.cmd**. Press Enter if the displayed CurseForge profile is the correct one. Otherwise, in CurseForge use the profile menu **⋮ → Open Folder**, copy the folder path from Explorer, and paste it at the prompt.
-4. When the tool reports success, launch that profile in CurseForge. Open **Multiplayer → Add Server** and use the address from the server owner.
+When the window says **Ready to play**, open the profile named there in **CurseForge → My Modpacks** and select **Play**. Use the multiplayer address supplied by the server owner.
 
-The tool installs the 14 add-ons used by the host, including Essential, TM Case, and the ore and tree vein miners. It also restores bundled dependencies such as **TM Craft 1.4.19+1.8.4**, which a shared CurseForge export may omit. Downloads come from CurseForge's file servers. Restoring a missing bundled file can require the full official archive (about 236 MB).
+The CurseForge Windows app must be installed. [Get CurseForge](https://www.curseforge.com/download/app) · [Official Cobbleverse release](https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon/files/9916857)
 
-## Check an existing installation
+## What the installer matches
 
-Open PowerShell in the extracted tool folder and run:
+- Minecraft Java 1.21.1, Fabric 0.19.5, 151 enabled mod jars and one disabled jar.
+- The 14 SMP add-ons, including Essential and TM Case, and bundled dependencies including TM Craft 1.4.19+1.8.4.
+- The pinned data and resource packs, the host's resource pack selection and order, and the presence of the official shipped settings and shader files.
 
-```powershell
-.\Sync-Mods.ps1 -Check -Profile 'C:\path\to\your CurseForge profile'
+Downloads come from the official CurseForge file servers. A missing bundled file can require the full official archive (about 236 MB). Existing settings in the profile are preserved except for the two resource pack selection fields. Extra active jars and replaced archives are saved in the profile's `smp-setup-backups` folder. The installer does not copy accounts, worlds, or personal files from the host.
+
+## Optional commands
+
+Run these in Command Prompt from the folder where you saved the launcher.
+
+```bat
+Setup-Windows.cmd -Check
+Setup-Windows.cmd -Profile "D:\Games\CurseForge\minecraft\Instances\My Cobbleverse"
+Setup-Windows.cmd -InstancesRoot "D:\Games\CurseForge\minecraft\Instances"
 ```
 
-The check verifies the 151 active mod jars, the disabled Terralith jar, and pinned data and resource packs by SHA-256. It checks that the pack's shipped settings, licenses, and shader files exist. Existing settings are preserved. Additional active mod jars are listed for review. A repair saves originals of mismatched archives under `smp-setup-backups` in the profile.
+`-Check` reports differences without changing the game profile. For an unusual custom location that CurseForge does not expose through its local settings, use `-InstancesRoot`. To supply the officially downloaded **1.8.1 [CF]** ZIP yourself, add `-OfficialZip "C:\Downloads\COBBLEVERSE-1.8.1-CF.zip"`.
 
-If a bundled file download fails, manually download the ZIP from the official release above, then run:
-
-```powershell
-.\Sync-Mods.ps1 -Profile 'C:\path\to\your CurseForge profile' -OfficialZip 'C:\Downloads\COBBLEVERSE-1.8.1-CF.zip'
-```
-
-If Windows blocks a downloaded script, inspect the files first. On a personal PC, the downloaded ZIP's **Properties → Unblock** option, when available, lets you extract a trusted copy again. A managed PC may require its administrator's approval.
-
-This community setup tool contains an installer and a file inventory. Cobbleverse and the individual mods and assets belong to their respective creators.
+The Windows launcher verifies the setup script and file inventory using pinned SHA-256 hashes. The PowerShell source and inventory are also available here for inspection. Cobbleverse and its content belong to their creators.

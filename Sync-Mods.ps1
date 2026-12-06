@@ -2,19 +2,98 @@
 param(
     [string]$Profile,
     [switch]$Check,
-    [string]$OfficialZip
+    [string]$OfficialZip,
+    [string]$InstancesRoot
 )
 
 $ErrorActionPreference = 'Stop'
 $lock = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'client-lock.json') -Encoding UTF8 -Raw | ConvertFrom-Json
-if (-not $Profile) {
-    $default = Join-Path $env:USERPROFILE 'curseforge\minecraft\Instances\COBBLEVERSE - Pokemon Adventure [Cobblemon]'
-    Write-Host 'In CurseForge, open the intended profile and select its menu > Open Folder.'
-    if (Test-Path -LiteralPath $default -PathType Container) {
-        Write-Host "Press Enter to use $default, or paste a different profile folder."
+function Get-InstancesRoot {
+    if ($InstancesRoot) { return [IO.Path]::GetFullPath($InstancesRoot) }
+    $storage = Join-Path $env:APPDATA 'CurseForge\storage.json'
+    if ([IO.File]::Exists($storage)) {
+        try {
+            $data = [IO.File]::ReadAllText($storage) | ConvertFrom-Json
+            $settings = $data.'minecraft-settings'
+            if ($settings -is [string]) { $settings = $settings | ConvertFrom-Json }
+            if ($settings.minecraftRoot -and [IO.Path]::IsPathRooted($settings.minecraftRoot)) {
+                return (Join-Path $settings.minecraftRoot 'Instances')
+            }
+        } catch {
+            # CurseForge can briefly rewrite its settings during first-time setup.
+        }
     }
-    $Profile = (Read-Host 'CurseForge profile folder').Trim().Trim('"')
-    if (-not $Profile) { $Profile = $default }
+    return (Join-Path $env:USERPROFILE 'curseforge\minecraft\Instances')
+}
+function Get-ProfileRank($Metadata, [string]$Folder) {
+    if ($Metadata.gameVersion -ne $lock.game -or
+        $Metadata.baseModLoader.name -ne "$($lock.loader)-$($lock.game)" -or
+        $Metadata.isValid -eq $false) { return 0 }
+    $pack = $Metadata.installedModpack
+    if ($pack.addonID -eq 1210677 -or $Metadata.projectID -eq 1210677) {
+        if ($pack.installedFile.id -eq 9916857 -or
+            (-not $pack.installedFile.id -and $Metadata.fileID -eq 9916857)) { return 3 }
+        return 0
+    }
+    if ($Metadata.manifest.name -eq 'COBBLEVERSE' -and $Metadata.manifest.version -eq '1.8.1-CF') { return 2 }
+    # Shared exports can rename their manifest. Match independent pack-specific files.
+    if ([IO.File]::Exists((Join-Path $Folder 'datapacks/COBBLEVERSE-DP-v23-CF.zip')) -and
+        [IO.File]::Exists((Join-Path $Folder 'mods/Cobblemon-fabric-1.8.4+1.21.1.jar'))) { return 1 }
+    return 0
+}
+function Find-Profile([switch]$NewInstall) {
+    $root = Get-InstancesRoot
+    if (-not [IO.Directory]::Exists($root)) { return }
+    $matchesFound = foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory)) {
+        $json = Join-Path $dir.FullName 'minecraftinstance.json'
+        if (-not [IO.File]::Exists($json)) { continue }
+        try { $meta = [IO.File]::ReadAllText($json) | ConvertFrom-Json } catch { continue }
+        $rank = Get-ProfileRank $meta $dir.FullName
+        if (-not $rank -or -not [IO.Directory]::Exists((Join-Path $dir.FullName 'mods'))) { continue }
+        if ($NewInstall) {
+            if ($rank -ne 3 -or -not $meta.isValid -or -not [IO.File]::Exists((Join-Path $dir.FullName 'manifest.json'))) { continue }
+            # Use CurseForge's completed mod registrations, so a missing bundled file
+            # such as TM Craft can still be repaired by the next stage.
+            $registered = @{}
+            foreach ($addon in $meta.installedAddons) { $registered["$($addon.addonID)/$($addon.installedFile.id)"] = $true }
+            $incomplete = $false
+            if (-not $meta.manifest.files) { continue }
+            foreach ($entry in $meta.manifest.files) {
+                if ($entry.required -ne $false -and -not $registered.ContainsKey("$($entry.projectID)/$($entry.fileID)")) {
+                    $incomplete = $true
+                    break
+                }
+            }
+            if ($incomplete) { continue }
+        }
+        [pscustomobject]@{ Rank=$rank; Path=$dir.FullName; Name=$meta.name }
+    }
+    return ($matchesFound | Sort-Object @{Expression='Rank';Descending=$true}, Path | Select-Object -First 1)
+}
+if (-not $Profile) {
+    $found = Find-Profile
+    if (-not $found) {
+        if ($Check) { throw "No matching Cobbleverse profile in $(Get-InstancesRoot). Run setup to install it." }
+        if (-not (Test-Path -LiteralPath 'Registry::HKEY_CLASSES_ROOT\curseforge\shell\open\command')) {
+            throw 'Install the CurseForge Windows app, enable Minecraft, and run setup again: https://www.curseforge.com/download/app'
+        }
+        Write-Host 'Opening CurseForge to install Cobbleverse 1.8.1 [CF]. Leave this window open.'
+        Write-Host 'If CurseForge shows its first-run or install prompt, complete it. Keep Minecraft closed until setup finishes.'
+        Start-Process -FilePath 'curseforge://install?addonId=1210677&fileId=9916857&gameId=432'
+        $deadline = [DateTime]::UtcNow.AddMinutes(45)
+        $nextNotice = [DateTime]::UtcNow.AddMinutes(1)
+        do {
+            Start-Sleep -Seconds 3
+            $found = Find-Profile -NewInstall
+            if (-not $found -and [DateTime]::UtcNow -ge $nextNotice) {
+                Write-Host "Waiting for CurseForge to finish in $(Get-InstancesRoot)..."
+                $nextNotice = [DateTime]::UtcNow.AddMinutes(1)
+            }
+        } while (-not $found -and [DateTime]::UtcNow -lt $deadline)
+        if (-not $found) { throw "CurseForge has not finished installing the exact pack. Check Downloads in the app, then rerun setup. Custom folder users can pass -InstancesRoot. $($lock.officialPage)" }
+    }
+    $Profile = $found.Path
+    Write-Host "CurseForge profile: $($found.Name)"
 }
 $Profile = (Get-Item -LiteralPath $Profile).FullName
 $profileMetadata = Join-Path $Profile 'minecraftinstance.json'
@@ -25,12 +104,7 @@ $instance = Get-Content -LiteralPath $profileMetadata -Encoding UTF8 -Raw | Conv
 if ($instance.gameVersion -ne $lock.game -or $instance.baseModLoader.name -ne "$($lock.loader)-$($lock.game)") {
     throw "This setup requires Minecraft $($lock.game) with $($lock.loader). Install the pinned profile from $($lock.officialPage)."
 }
-$pack = $instance.installedModpack
-if ($pack.addonID -eq 1210677 -and $pack.installedFile.id -and $pack.installedFile.id -ne 9916857) {
-    throw "This is a different Cobbleverse release. Install 1.8.1 [CF] in its own profile: $($lock.officialPage)"
-}
-if ($pack.addonID -ne 1210677 -and -not (Test-Path -LiteralPath (Join-Path $Profile 'mods/tm-case-1.2.0.jar')) -and
-    -not (Test-Path -LiteralPath (Join-Path $Profile 'datapacks/COBBLEVERSE-DP-v23-CF.zip'))) {
+if (-not (Get-ProfileRank $instance $Profile)) {
     throw "Select a Cobbleverse 1.8.1 profile. The official download is $($lock.officialPage)"
 }
 
@@ -70,19 +144,27 @@ foreach ($path in $lock.packPaths) {
 }
 $extraMods = @(Get-ChildItem -LiteralPath (Join-Path $Profile 'mods') -File -Filter '*.jar' |
     Where-Object { -not $expectedMods.ContainsKey($_.Name) })
+$optionsFile = Join-Path $Profile 'options.txt'
+$packOptions = @(
+    'resourcePacks:' + (ConvertTo-Json -InputObject @($lock.resourcePacks) -Compress)
+    'incompatibleResourcePacks:' + (ConvertTo-Json -InputObject @($lock.incompatibleResourcePacks) -Compress)
+)
+$existingOptions = @()
+if ([IO.File]::Exists($optionsFile)) { $existingOptions = [IO.File]::ReadAllLines($optionsFile) }
+$changeOptions = @($packOptions | Where-Object { $existingOptions -cnotcontains $_ }).Count -gt 0
 if ($extraMods.Count) {
-    Write-Host 'Extra active jars in this profile:'
+    Write-Host 'These extra active jars will be backed up to match the SMP profile:'
     $extraMods | ForEach-Object { Write-Host "  $($_.Name)" }
-    throw 'Use a separate copy of the official profile, or move the listed extra jars out of its mods folder and retry.'
 }
-if ($needed.Count -eq 0) {
-    Write-Host 'Verified: all 151 active mods, the disabled mod, required packs, and packaged supporting files are present.'
+if ($needed.Count -eq 0 -and -not $extraMods.Count -and -not $changeOptions) {
+    Write-Host "Ready to play: $($instance.name) in CurseForge. Verified the mod files, required packs and resource pack order."
     return
 }
 Write-Host "$($needed.Count) files need repair."
 if ($Check) {
     $needed | Select-Object -First 30 | ForEach-Object { Write-Host "  $($_.path)" }
-    throw 'Check completed with missing or mismatched files. Run without -Check to repair.'
+    if ($changeOptions) { Write-Host 'The selected resource packs differ from the SMP profile.' }
+    throw 'The profile differs from the SMP installation. Run setup to match it.'
 }
 
 $stage = Join-Path $Profile ('.smp-setup-' + [guid]::NewGuid().ToString('N'))
@@ -131,8 +213,26 @@ try {
             [IO.File]::Replace($local,$target,$backup)
         } else { [IO.File]::Move($local,$target) }
     }
-    if ([IO.Directory]::Exists($backupDir)) { Write-Host "Replaced originals saved in $backupDir" }
-    Write-Host "Installed or repaired $($needed.Count) files. You can now launch this profile in CurseForge."
+    foreach ($extra in $extraMods) {
+        $backup = Join-Path $backupDir ('mods/' + $extra.Name)
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backup))
+        [IO.File]::Move($extra.FullName,$backup)
+    }
+    if ($changeOptions) {
+        $defaults = Join-Path $Profile 'config/defaultoptions/options.txt'
+        if ([IO.File]::Exists($optionsFile)) { $existingOptions = [IO.File]::ReadAllLines($optionsFile) }
+        elseif ([IO.File]::Exists($defaults)) { $existingOptions = [IO.File]::ReadAllLines($defaults) }
+        else { $existingOptions = @('version:3955') }
+        $result = @($existingOptions | Where-Object { $_ -cnotmatch '^(resourcePacks|incompatibleResourcePacks):' }) + $packOptions
+        $newOptions = Join-Path $stage 'pack-options.txt'
+        [IO.File]::WriteAllLines($newOptions,[string[]]$result,[Text.UTF8Encoding]::new($false))
+        if ([IO.File]::Exists($optionsFile)) {
+            [void][IO.Directory]::CreateDirectory($backupDir)
+            [IO.File]::Replace($newOptions,$optionsFile,(Join-Path $backupDir 'options.txt'))
+        } else { [IO.File]::Move($newOptions,$optionsFile) }
+    }
+    if ([IO.Directory]::Exists($backupDir)) { Write-Host "Previous files saved in $backupDir" }
+    Write-Host "Ready to play: $($instance.name) in CurseForge. Installed or repaired $($needed.Count) files."
 } finally {
     if ($zip) { $zip.Dispose() }
     # This private staging folder contains only files created for this run.

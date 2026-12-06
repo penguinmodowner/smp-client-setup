@@ -2,6 +2,8 @@
   "game": "1.21.1",
   "loader": "fabric-0.19.5",
   "release": "1.8.1 [CF]",
+  "resourcePacks": ["vanilla","fabric","cobbreeding:pasturefix","highlight:highlight_extended","betterbeds:fancyconnectedbeds","continuity:default","continuity:glass_pane_culling_fix","cobbreeding:coloredeggs","vanillabackport:freshly_animated","cobblemon:gyaradosjump","cobblemon:uniqueshinyforms","mega_showdown:gyaradosjumpingmega","mega_showdown:regionbiasmsd","cobblemon:regionbiasforms","file/ATMxMSD RP.zip","file/COBBLEVERSE Soundtrack.zip","file/COBBLEVERSE RCTmod RP.zip","musicnotification:vanillabackport"],
+  "incompatibleResourcePacks": [],
   "officialPage": "https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon/files/9916857",
   "archiveUrl": "https://edge.forgecdn.net/files/9916/857/COBBLEVERSE-1.8.1-CF.zip",
   "archiveBytes": 236320057,
