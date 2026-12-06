@@ -2,14 +2,14 @@
 setlocal DisableDelayedExpansion
 set "PSModulePath=%SystemRoot%\System32\WindowsPowerShell\v1.0\Modules"
 set "SMP_SOURCE=%~dp0"
-set "SMP_RELEASE=92d6f02e7ebef6e2968e8e1d65bc94850d0c49b1"
+set "SMP_RELEASE=d31c2e9f701904727a0588e515aaa9c6585033bc"
 set "SMP_CACHE=%LOCALAPPDATA%\SMPClientSetup\%SMP_RELEASE%"
 if not defined LOCALAPPDATA set "SMP_CACHE=%TEMP%\SMPClientSetup\%SMP_RELEASE%"
 echo Preparing the Cobbleverse client installer...
 powershell.exe -NoLogo -NoProfile -Command ^
   "$ErrorActionPreference='Stop'; try {" ^
   "  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
-  "  $hashes = @{'Sync-Mods.ps1'='D05DC08C1D9C580728081722ACD7630474D0C9481C10C8C63EA18CF2CA01C8C8'; 'import-addons.json'='C92FFF354775FDF2E6BA90E99E39954BF2B10152F6530B5B423A29C13277B936'; 'client-lock.json'='E7021DBA76D1E42023C8F197497DC9D811DF577E71ECD35BB1F74875F3A4AF7D'};" ^
+  "  $hashes = @{'Sync-Mods.ps1'='D05DC08C1D9C580728081722ACD7630474D0C9481C10C8C63EA18CF2CA01C8C8'; 'import-addons.json'='388C9BA0548B17841F34A6E9B771DFCC3AA8C9D6233CEAEAFAF14B298310D33B'; 'client-lock.json'='A3378EB2CF0D2150FE272BB88333DA03413D454529AAA28AB834B2F3FC3722DF'};" ^
   "  function Matches($path, $hash) { if ([IO.File]::Exists($path)) { return ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -eq $hash) }; return $false }" ^
   "  [void][IO.Directory]::CreateDirectory($env:SMP_CACHE);" ^
   "  foreach ($name in $hashes.Keys) {" ^
