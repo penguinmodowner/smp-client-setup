@@ -2,6 +2,12 @@
 
 **[Download Setup-Windows.cmd](https://github.com/penguinmodowner/smp-client-setup/raw/refs/heads/main/Setup-Windows.cmd)** and double-click it. You can save this single file anywhere. Close Minecraft first.
 
+Or close Minecraft, open **Command Prompt** on the PC where you play, and paste this line:
+
+```bat
+curl.exe -fL "https://raw.githubusercontent.com/penguinmodowner/smp-client-setup/main/Setup-Windows.cmd" -o "%TEMP%\Setup-Cobbleverse.cmd" && "%TEMP%\Setup-Cobbleverse.cmd"
+```
+
 The installer finds the Minecraft location configured in CurseForge. If your PC already has a matching profile, it updates that profile. On a fresh setup it asks the CurseForge app to install **Cobbleverse 1.8.1 [CF]**, waits for the app to register it, and finishes installing the SMP additions. Leave the command window open. If CurseForge displays a first-run or install prompt, complete it in the app.
 
 When the window says **Ready to play**, open the profile named there in **CurseForge → My Modpacks** and select **Play**. Use the multiplayer address supplied by the server owner.
