@@ -311,13 +311,6 @@
       "extra": true
     },
     {
-      "path": "mods/cobblemonextrastructures-1.21.1-1.3.0-fabric.jar",
-      "bytes": 1136541,
-      "sha256": "9ce3b6eb6cf1f52241e084cf594a767d40f8091ceb5d7709cbda67776e9d3624",
-      "source": "https://edge.forgecdn.net/files/8070/681/cobblemonextrastructures-1.21.1-1.3.0-fabric.jar",
-      "extra": true
-    },
-    {
       "path": "mods/cobblemonintegrations-fabric-1.21.1-1.1.8.jar",
       "bytes": 385418,
       "sha256": "c11481b0d77f3fbe7d8b16fe94a9448ae1608c07fc5800ae2bcc1f5cd000f088",
