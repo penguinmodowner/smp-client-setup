@@ -10,6 +10,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $lock = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'client-lock.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+$legendaryRules = Join-Path $PSScriptRoot 'mythsandlegends.toml'
+$legendaryRulesPath = 'config/mythsandlegends/config.toml'
 function Get-InstancesRoot {
     if ($InstancesRoot) { return [IO.Path]::GetFullPath($InstancesRoot) }
     $storage = Join-Path $env:APPDATA 'CurseForge\storage.json'
@@ -135,6 +137,7 @@ function New-ImportZip {
             $manifest.files = @($manifest.files | Where-Object { $_.projectID -ne 513688 -and $_.projectID -notin $addons.projectID }) + @($addons)
             Write-ZipText $zip 'manifest.json' (ConvertTo-Json $manifest -Depth 15)
             $prefix = $manifest.overrides + '/'
+            Write-ZipText $zip ($prefix + $legendaryRulesPath) ([IO.File]::ReadAllText($legendaryRules))
             $disabledPath = $prefix + $disabled.path
             foreach ($path in @($disabledPath, ($disabledPath -replace '\.disabled$',''))) {
                 $old = $zip.GetEntry($path)
@@ -243,6 +246,9 @@ foreach ($path in $lock.packPaths) {
         $needed.Add([pscustomobject]@{ path=$path; source='pack'; sha256=$null })
     }
 }
+if (-not [IO.File]::Exists((Get-TargetPath $legendaryRulesPath))) {
+    $needed.Add([pscustomobject]@{ path=$legendaryRulesPath; source='installer'; sha256=$null })
+}
 $extraMods = @(Get-ChildItem -LiteralPath (Join-Path $Profile 'mods') -File -Filter '*.jar' |
     Where-Object { -not $expectedMods.ContainsKey($_.Name) })
 $optionsFile = Join-Path $Profile 'options.txt'
@@ -286,6 +292,8 @@ try {
             $entry = $zip.GetEntry('overrides/' + $file.path)
             if ($null -eq $entry) { throw "File absent from official archive: $($file.path)" }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $local)
+        } elseif ($file.source -eq 'installer') {
+            [IO.File]::Copy($legendaryRules,$local)
         } else {
             Write-Host "Downloading $($file.path)"
             Get-OfficialFile $file.source $local

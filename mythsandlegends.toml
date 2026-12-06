@@ -1,0 +1,79 @@
+# Cobbleverse SMP: key items allow natural encounters under their normal conditions.
+enable_force_spawning = false
+
+# Each eligible loot table rolls at one tenth of its chance in Myths and Legends 2.0.0.
+
+[common_chest_chances]
+"minecraft:chests/simple_dungeon" = 0.008
+"minecraft:chests/abandoned_mineshaft" = 0.006
+"minecraft:chests/buried_treasure" = 0.01
+"minecraft:chests/desert_pyramid" = 0.007
+"minecraft:chests/igloo_chest" = 0.005
+"minecraft:chests/jungle_temple" = 0.006
+"minecraft:chests/nether_bridge" = 0.008
+"minecraft:chests/pillager_outpost" = 0.007
+"minecraft:chests/ruined_portal" = 0.005
+"minecraft:chests/shipwreck_map" = 0.007
+"minecraft:chests/shipwreck_supply" = 0.007
+"minecraft:chests/shipwreck_treasure" = 0.008
+"minecraft:chests/underwater_ruin_big" = 0.006
+"minecraft:chests/underwater_ruin_small" = 0.005
+"minecraft:gameplay/cat_morning_gift" = 0.004
+"minecraft:gameplay/hero_of_the_village/farmer_gift" = 0.004
+"minecraft:gameplay/hero_of_the_village/fisherman_gift" = 0.004
+"minecraft:gameplay/hero_of_the_village/butcher_gift" = 0.004
+"minecraft:gameplay/hero_of_the_village/shepherd_gift" = 0.004
+"minecraft:archaeology/ocean_ruin_cold" = 0.005
+"minecraft:archaeology/ocean_ruin_warm" = 0.005
+"minecraft:archaeology/desert_well" = 0.004
+"minecraft:chests/village/village_desert_house" = 0.004
+"minecraft:chests/village/village_fisher" = 0.004
+"minecraft:chests/village/village_mason" = 0.004
+"minecraft:chests/village/village_plains_house" = 0.004
+"minecraft:chests/village/village_savanna_house" = 0.004
+"minecraft:chests/village/village_shepherd" = 0.004
+"minecraft:chests/village/village_snowy_house" = 0.004
+"minecraft:chests/village/village_taiga_house" = 0.004
+"minecraft:chests/village/village_tannery" = 0.004
+"minecraft:chests/village/village_temple" = 0.004
+"minecraft:chests/village/village_toolsmith" = 0.004
+"minecraft:chests/village/village_weaponsmith" = 0.004
+"minecraft:chests/village/village_armorer" = 0.004
+"minecraft:chests/village/village_butcher" = 0.004
+"minecraft:chests/village/village_cartographer" = 0.004
+"minecraft:chests/village/village_fletcher" = 0.004
+"minecraft:archaeology/desert_pyramid" = 0.005
+"minecraft:archaeology/trail_ruins_common" = 0.005
+
+[rare_chest_chances]
+"minecraft:chests/end_city_treasure" = 0.02
+"minecraft:chests/bastion_treasure" = 0.018
+"minecraft:chests/ancient_city" = 0.025
+"minecraft:chests/ancient_city_ice_box" = 0.022
+"minecraft:chests/bastion_bridge" = 0.015
+"minecraft:chests/bastion_hoglin_stable" = 0.014
+"minecraft:chests/bastion_other" = 0.013
+"minecraft:chests/stronghold_corridor" = 0.01
+"minecraft:chests/stronghold_crossing" = 0.01
+"minecraft:chests/stronghold_library" = 0.012
+"minecraft:chests/woodland_mansion" = 0.018
+"minecraft:gameplay/hero_of_the_village/armorer_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/cartographer_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/cleric_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/fletcher_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/leatherworker_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/librarian_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/mason_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/toolsmith_gift" = 0.006
+"minecraft:gameplay/hero_of_the_village/weaponsmith_gift" = 0.006
+"minecraft:chests/trial_chambers/reward_ominous_rare" = 0.022
+"minecraft:chests/trial_chambers/reward_rare" = 0.02
+"minecraft:pots/trial_chambers/corridor" = 0.01
+"cobblemon:gilded_chest" = 0.016
+"cobblemon:pink_gilded_chest" = 0.016
+"cobblemon:black_gilded_chest" = 0.016
+"cobblemon:green_gilded_chest" = 0.016
+"cobblemon:blue_gilded_chest" = 0.016
+"cobblemon:yellow_gilded_chest" = 0.016
+"cobblemon:white_gilded_chest" = 0.016
+"minecraft:archaeology/trail_ruins_rare" = 0.015

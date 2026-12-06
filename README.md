@@ -25,11 +25,13 @@ The CurseForge Windows app must be installed. [Get CurseForge](https://www.curse
 
 ## What the installer matches
 
-- Minecraft Java 1.21.1, Fabric 0.19.5, 150 enabled mod jars and one disabled jar.
-- The 13 SMP add-ons, including Essential and TM Case, and bundled dependencies including TM Craft 1.4.19+1.8.4.
+- Minecraft Java 1.21.1, Fabric 0.19.5, 151 enabled mod jars and one disabled jar.
+- The 14 SMP add-ons, including Myths and Legends 2.0.0, Essential and TM Case, and bundled dependencies including TM Craft 1.4.19+1.8.4.
 - The pinned data and resource packs, the host's resource pack selection and order, and the presence of the official shipped settings and shader files.
 
 Downloads come from the official CurseForge file servers. A missing bundled file can require the full official archive (about 236 MB). Existing settings in the profile are preserved except for the two resource pack selection fields. Extra active jars and replaced archives are saved in the profile's `smp-setup-backups` folder. The installer does not copy accounts, worlds, or personal files from the host.
+
+Myths and Legends uses natural encounters on this SMP. Right-click summoning is disabled, and each eligible loot source has one tenth of its default chance to roll a mod item. Imports include these rules for single-player. Setup also supplies them to existing profiles that have no configuration for this mod.
 
 If you installed an earlier SMP profile, close Minecraft and run the latest **Setup-Windows.cmd** once. It moves Cobblemon: Extra Structures to the profile backup folder.
 

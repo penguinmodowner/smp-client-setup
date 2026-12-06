@@ -724,6 +724,13 @@
       "extra": false
     },
     {
+      "path": "mods/MythsAndLegends-mc1.21.1-fabric-2.0.0.jar",
+      "bytes": 3406033,
+      "sha256": "9c4fe4b0200fa315eb89c0411f8334b22d8b477c45f65436dc0333f82f696243",
+      "source": "https://edge.forgecdn.net/files/9966/921/MythsAndLegends-mc1.21.1-fabric-2.0.0.jar",
+      "extra": true
+    },
+    {
       "path": "mods/neruina-3.3.5+1.21.1-fabric.jar",
       "bytes": 860240,
       "sha256": "85e4fe58182f291eca901907913c1e735681a9ba4a82318900a3db77c828e3c5",
