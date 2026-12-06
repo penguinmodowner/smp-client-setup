@@ -1,18 +1,25 @@
 # SMP client installer for Windows
 
-**[Download Setup-Windows.cmd](https://github.com/penguinmodowner/smp-client-setup/raw/refs/heads/main/Setup-Windows.cmd)** and double-click it. You can save this single file anywhere. Close Minecraft first.
+**[Download the installer ZIP](https://github.com/penguinmodowner/smp-client-setup/archive/refs/heads/main.zip)**. Close Minecraft, right-click the ZIP, choose **Extract All**, then open the extracted folder and double-click **Setup-Windows.cmd**.
 
-Or close Minecraft, open **Command Prompt** on the PC where you play, and paste this line:
+You can also paste this single line into **Command Prompt** or **PowerShell**:
+
+```text
+powershell.exe -NoProfile -Command "try { Set-Location -LiteralPath ([IO.Path]::GetTempPath()); (New-Object Net.WebClient).DownloadFile('https://raw.githubusercontent.com/penguinmodowner/smp-client-setup/main/Setup-Windows.cmd', (Join-Path (Get-Location) 'Setup-Cobbleverse.cmd')); .\Setup-Cobbleverse.cmd } catch { throw }"
+```
+
+If the earlier curl command downloaded the file and then said it was not recognized, run these two lines in the same Command Prompt, pressing Enter after each:
 
 ```bat
-curl.exe -fL "https://raw.githubusercontent.com/penguinmodowner/smp-client-setup/main/Setup-Windows.cmd" -o "%TEMP%\Setup-Cobbleverse.cmd" && "%TEMP%\Setup-Cobbleverse.cmd"
+cd /d "%TEMP%"
+Setup-Cobbleverse.cmd
 ```
 
 The installer finds the Minecraft location configured in CurseForge. If your PC already has a matching profile, it updates that profile. On a fresh setup it asks the CurseForge app to install **Cobbleverse 1.8.1 [CF]**, waits for the app to register it, and finishes installing the SMP additions. Leave the command window open. If CurseForge displays a first-run or install prompt, complete it in the app.
 
-When the window says **Ready to play**, open the profile named there in **CurseForge → My Modpacks** and select **Play**. Use the multiplayer address supplied by the server owner.
+When the window says **Ready to play**, open the profile named there in **My Modpacks in CurseForge** and select **Play**. Use the multiplayer address supplied by the server owner.
 
-The CurseForge Windows app must be installed. [Get CurseForge](https://www.curseforge.com/download/app) · [Official Cobbleverse release](https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon/files/9916857)
+The CurseForge Windows app must be installed. [Get CurseForge](https://www.curseforge.com/download/app) | [Official Cobbleverse release](https://www.curseforge.com/minecraft/modpacks/cobbleverse-cobblemon/files/9916857)
 
 ## What the installer matches
 
@@ -24,12 +31,12 @@ Downloads come from the official CurseForge file servers. A missing bundled file
 
 ## Optional commands
 
-Run these in Command Prompt from the folder where you saved the launcher.
+Run these in Command Prompt or PowerShell from the extracted installer folder.
 
 ```bat
-Setup-Windows.cmd -Check
-Setup-Windows.cmd -Profile "D:\Games\CurseForge\minecraft\Instances\My Cobbleverse"
-Setup-Windows.cmd -InstancesRoot "D:\Games\CurseForge\minecraft\Instances"
+.\Setup-Windows.cmd -Check
+.\Setup-Windows.cmd -Profile "D:\Games\CurseForge\minecraft\Instances\My Cobbleverse"
+.\Setup-Windows.cmd -InstancesRoot "D:\Games\CurseForge\minecraft\Instances"
 ```
 
 `-Check` reports differences without changing the game profile. For an unusual custom location that CurseForge does not expose through its local settings, use `-InstancesRoot`. To supply the officially downloaded **1.8.1 [CF]** ZIP yourself, add `-OfficialZip "C:\Downloads\COBBLEVERSE-1.8.1-CF.zip"`.
