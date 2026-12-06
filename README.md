@@ -2,6 +2,8 @@
 
 **[Download the installer ZIP](https://github.com/penguinmodowner/smp-client-setup/archive/refs/heads/main.zip)**. Close Minecraft, right-click the ZIP, choose **Extract All**, then open the extracted folder and double-click **Setup-Windows.cmd**.
 
+**To import directly in CurseForge**, double-click **Create-CurseForge-Import.cmd** in the extracted folder. It builds **Cobbleverse-SMP-1.8.1.zip** in Downloads using the official pack and your SMP add-ons. When it prints **Import ZIP ready**, go to **CurseForge > Minecraft > My Modpacks > Import > Choose .zip file**, select the ZIP it just created, and wait for **Cobbleverse SMP** to show **Play**. The GitHub download contains the installer. The ZIP created in Downloads is the one CurseForge imports.
+
 You can also paste this single line into **Command Prompt** or **PowerShell**:
 
 ```text
@@ -15,7 +17,7 @@ cd /d "%TEMP%"
 Setup-Cobbleverse.cmd
 ```
 
-The installer finds the Minecraft location configured in CurseForge. If your PC already has a matching profile, it updates that profile. On a fresh setup it asks the CurseForge app to install **Cobbleverse 1.8.1 [CF]**, waits for the app to register it, and finishes installing the SMP additions. Leave the command window open. If CurseForge displays a first-run or install prompt, complete it in the app.
+The installer finds the Minecraft location configured in CurseForge. If your PC already has a matching profile, it updates that profile. On a fresh setup it asks the CurseForge app to install **Cobbleverse 1.8.1 [CF]**, waits for the app to register it, and finishes installing the SMP additions. If Windows cannot open the CurseForge shortcut, setup creates the import ZIP automatically. Leave the command window open. If CurseForge displays a first-run or install prompt, complete it in the app.
 
 When the window says **Ready to play**, open the profile named there in **My Modpacks in CurseForge** and select **Play**. Use the multiplayer address supplied by the server owner.
 
